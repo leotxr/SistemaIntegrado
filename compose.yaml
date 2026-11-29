@@ -2,40 +2,56 @@ services:
   app:
     build:
       context: .
+      dockerfile: Dockerfile
     ports:
       - "8000:80"
     env_file:
       - .env
     environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
       APP_URL: ${DOCKER_APP_URL:-http://localhost:8000}
       DB_CONNECTION: mysql
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_DATABASE: ${DOCKER_DB_DATABASE:-laravel}
-      DB_USERNAME: ${DOCKER_DB_USERNAME:-laravel}
-      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-localdev}
+      DOCKER_AUTO_MIGRATE: false
     depends_on:
       mysql:
         condition: service_healthy
+      assets:
+        condition: service_completed_successfully
     volumes:
+      - .:/var/www/html
+      - app_vendor:/var/www/html/vendor
       - app_storage:/var/www/html/storage
+
+  assets:
+    image: node:20-bookworm-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+      - app_node_modules:/app/node_modules
+    command: sh -c "rm -f public/hot && npm ci --no-audit --no-fund && sh docker/build-modules.sh"
 
   mysql:
     image: mysql:8.0
+    ports:
+      - "127.0.0.1:3306:3306"
     environment:
-      MYSQL_DATABASE: ${DOCKER_DB_DATABASE:-laravel}
-      MYSQL_USER: ${DOCKER_DB_USERNAME:-laravel}
-      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-localdev}
-      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:-localroot}
+      MYSQL_DATABASE: ${DB_DATABASE:-laravel}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
       interval: 5s
       timeout: 5s
-      retries: 10
-      start_period: 30s
+      retries: 30
+      start_period: 60s
 
 volumes:
+  app_vendor:
+  app_node_modules:
   app_storage:
   mysql_data:

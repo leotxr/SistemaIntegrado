@@ -3,23 +3,9 @@ FROM node:20-bookworm-slim AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
-
 COPY . .
-RUN npm run build
-RUN set -eu; \
-    for package in Modules/*/package.json; do \
-        directory="${package%/package.json}"; \
-        ( \
-            cd "$directory"; \
-            if [ -f package-lock.json ]; then \
-                npm ci --no-audit --no-fund; \
-            else \
-                npm install --no-audit --no-fund; \
-            fi; \
-            npm run build; \
-        ); \
-    done
+COPY docker/build-modules.sh /tmp/build-modules.sh
+RUN chmod +x /tmp/build-modules.sh && /tmp/build-modules.sh
 
 FROM php:8.2-apache
 
@@ -39,6 +25,9 @@ RUN apt-get update \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/php.ini /usr/local/etc/php/conf.d/zz-sistema-integrado.ini
+COPY docker/entrypoint.sh /usr/local/bin/sistema-integrado-entrypoint
+RUN chmod +x /usr/local/bin/sistema-integrado-entrypoint
 
 WORKDIR /var/www/html
 
@@ -62,4 +51,5 @@ RUN composer install \
 
 EXPOSE 80
 
+ENTRYPOINT ["sistema-integrado-entrypoint"]
 CMD ["apache2-foreground"]
