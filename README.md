@@ -31,28 +31,52 @@ Outros pacotes e bibliotecas utilizados:
 
 É necessário ter Docker Desktop com o plugin Docker Compose instalado. A configuração sobe a aplicação em `http://localhost:8000` e um MySQL 8 com volume persistente.
 
-1. Se ainda não existir, crie o arquivo de ambiente a partir do exemplo:
+1. Construa e inicie os containers:
 
    ```powershell
-   Copy-Item .env.example .env
+   docker compose up -d --build
    ```
 
-2. No `.env`, defina um valor para `APP_KEY`. Para gerar uma chave, construa a imagem e execute:
+   O entrypoint gera e mantém uma chave Laravel local e executa as migrations automaticamente.
+   O serviço `assets` executa o build do Vite uma vez e remove o estado de desenvolvimento `public/hot`. Para alterações futuras no frontend, executamos `docker compose run --rm assets sh -c "npm run build && sh docker/build-modules.sh"` e recarregamos o navegador.
 
-   ```powershell
-   docker compose build
-   docker compose run --rm --no-deps app php artisan key:generate --show
-   ```
+2. Acesse `http://localhost:8000`.
 
-   Copie a chave exibida para `APP_KEY` no `.env`.
+O Compose usa os valores de `DB_*` e `APP_KEY` diretamente do `.env`. Apenas `DB_HOST=mysql` é sobrescrito para que a aplicação encontre o serviço MySQL da rede Docker. O banco local é criado com `MYSQL_DATABASE=${DB_DATABASE}` e a senha root usa `DB_PASSWORD` do `.env`. Para desativar migrations automáticas no PowerShell, use `$env:DOCKER_AUTO_MIGRATE='false'; docker compose up -d`.
 
-3. Inicie os containers e aplique as migrations:
+Se aparecer `Access denied for user 'root'@...`, o volume `mysql_data` provavelmente foi inicializado anteriormente com outra senha. Para recriar o banco local usando a senha atual do `.env`:
 
-   ```powershell
-   docker compose up -d
-   docker compose exec app php artisan migrate
-   ```
+```powershell
+docker compose down -v
+docker compose up -d --build
+```
 
-O Compose configura `DB_HOST=mysql` e um banco local separado dos valores `DB_*` do `.env`. Os valores locais podem ser personalizados com `DOCKER_DB_DATABASE`, `DOCKER_DB_USERNAME`, `DOCKER_DB_PASSWORD` e `DOCKER_DB_ROOT_PASSWORD`; por padrão, são usados `laravel`/`localdev`/`localroot`, apenas para desenvolvimento e nunca para produção. Para alterar a URL local, use `DOCKER_APP_URL`. Para parar os containers, execute `docker compose down`; para também apagar os dados persistidos do banco, use `docker compose down -v`.
+Esse comando apaga os dados locais do MySQL. Não use em dados que precisam ser preservados; exporte o banco antes.
+
+O arquivo [.env.docker.example](.env.docker.example) é apenas uma referência dos valores esperados pelo ambiente Docker. Ele não substitui a configuração do servidor nem altera o `.env` de produção.
+
+Comandos úteis:
+
+```powershell
+docker compose logs -f app
+docker compose logs -f assets
+docker compose exec app php artisan
+docker compose exec app bash
+docker compose run --rm assets sh -c "npm ci --no-audit --no-fund && sh docker/build-modules.sh"
+docker compose down
+docker compose down -v
+```
+
+### Conectar ao banco pelo DBeaver
+
+Use o host `127.0.0.1` e a porta `3306`. Não use `localhost`, pois ele pode ser resolvido como IPv6 (`::1`). Preencha usuário, senha e banco conforme as variáveis equivalentes no `.env`:
+
+- `Host`: `127.0.0.1`
+- `Port`: `3306`
+- `Database`: valor de `DB_DATABASE`
+- `Username`: valor de `DB_USERNAME`
+- `Password`: valor de `DB_PASSWORD`
+
+No ambiente atual, o usuário principal da aplicação é `root` e a senha está no `.env`. Não use as credenciais da produção em outros ambientes.
 
 A integração com SQL Server/RIS continua dependendo de uma instância externa acessível pela rede do container, de suas credenciais/configuração próprias e dos drivers SQL Server do PHP; o serviço MySQL do Compose é destinado ao banco principal local.

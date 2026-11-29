@@ -472,3 +472,20 @@ Triagem
 **Atualizado:** 2026-11-28  
 **Status:** Em Modernização Contínua  
 **Próxima Revisão:** 2026-12-28
+
+---
+
+## 7. Gap de Arquitetura: Módulos Laravel e Assets Frontend
+
+**Decisão temporária registrada em 2026-11-28:** o ambiente Docker deve compilar apenas os assets de módulos referenciados por `module_vite` nas views Blade. Atualmente, esses módulos são `Administrativo` e `Gestao`; os demais devem continuar disponíveis para o backend, mas não serão incluídos no pipeline de assets Docker enquanto não tiverem uma configuração frontend válida e uma decisão de uso.
+
+**Evidência observada:**
+- A maioria dos módulos usa o Vite raiz e não referencia `module_vite`.
+- Alguns `vite.config.js` apontam para arquivos inexistentes ou usam bootstrap e dependências NPM não declaradas.
+- O build Docker anterior tentava compilar todos os módulos com `package.json`, independentemente de serem utilizados pelas views.
+
+**Recomendação:** não remover ou unir os módulos agora. Manter a separação backend existente até concluir um inventário funcional de cada módulo. Depois, escolher uma destas opções:
+1. Consolidar o frontend em uma única aplicação Vite, mantendo os módulos Laravel apenas no backend.
+2. Padronizar assets por módulo com manifests, dependências declaradas e lockfiles válidos.
+
+Para a solução recomendada #1, definir um único ponto de entrada em `resources/` e eliminar `vite.config.js`, manifests e builds específicos dos módulos após confirmar que nenhum layout Blade os consome.

@@ -2,6 +2,7 @@ import './bootstrap';
 
 import Alpine from 'alpinejs';
 import focus from '@alpinejs/focus'
+import collapse from '@alpinejs/collapse'
 import ApexCharts from 'apexcharts'
 import mask from '@alpinejs/mask'
 import Quill from 'quill';
@@ -14,6 +15,7 @@ window.Alpine = Alpine;
 window.Quill = Quill;
 
 Alpine.plugin(focus);
+Alpine.plugin(collapse);
 Alpine.plugin(mask);
 Alpine.start();
 
@@ -27,6 +29,9 @@ if (navigator.userAgent.match(/Android/i)) {
 
 var themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
 var themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
+var themeToggleBtn = document.getElementById('theme-toggle');
+
+if (themeToggleDarkIcon && themeToggleLightIcon && themeToggleBtn) {
 
 // Change the icons inside the button based on previous settings
 if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -34,8 +39,6 @@ if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localS
 } else {
     themeToggleDarkIcon.classList.remove('hidden');
 }
-
-var themeToggleBtn = document.getElementById('theme-toggle');
 
 themeToggleBtn.addEventListener('click', function () {
 
@@ -71,3 +74,4 @@ themeToggleBtn.addEventListener('click', function () {
     //FIM CONFIGURACOES
 
 });
+}
