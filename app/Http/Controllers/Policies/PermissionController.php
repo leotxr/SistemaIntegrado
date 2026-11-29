@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Policies;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use App\Http\Requests\Settings\StorePermissionRequest;
+use App\Services\AccessControlService;
 
 class PermissionController extends Controller
 {
+    public function __construct(
+        private AccessControlService $accessControl
+    ) {
+    }
+
     /**
      * Display a listing of the resource.
      *
@@ -35,17 +39,11 @@ class PermissionController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function store(Request $request)
+    public function store(StorePermissionRequest $request)
     {
+        $this->accessControl->createPermission($request->validated('permission_name'));
 
-        $permission = Permission::create([
-            'name' => $request->permission_name,
-        ]);
-
-        if($permission)
         return back()->with('status', 'permission-stored');
-        else
-        return back()->with('status', 'permission-not-stored');
     }
 
     /**

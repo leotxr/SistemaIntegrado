@@ -2,11 +2,9 @@
 
 namespace App\Http\Livewire;
 
+use App\Repositories\Contracts\AccessControlRepositoryInterface;
+use App\Repositories\Contracts\UserGroupRepositoryInterface;
 use Livewire\Component;
-use App\Models\User;
-use App\Models\UserGroup;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
 
 class CreateUserForm extends Component
 {
@@ -14,11 +12,14 @@ class CreateUserForm extends Component
     public $permissions;
     public $roles;
 
-    public function mount()
+    public function mount(
+        UserGroupRepositoryInterface $groups,
+        AccessControlRepositoryInterface $accessControl
+    )
     {
-        $this->groups = UserGroup::all();
-        $this->permissions = Permission::all();
-        $this->roles = Role::all();
+        $this->groups = $groups->allForSelection();
+        $this->permissions = $accessControl->allPermissions();
+        $this->roles = $accessControl->allRoles();
     }
     public function render()
     {

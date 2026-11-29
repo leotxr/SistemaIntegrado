@@ -2,19 +2,25 @@
 
 namespace App\Http\Livewire\Users;
 
+use App\Repositories\Contracts\UserRepositoryInterface;
 use Livewire\Component;
-use App\Models\User;
 use Livewire\WithPagination;
 
 class ShowUsers extends Component
 {
+    use WithPagination;
+
     public $search_user = '';
-    public $sortField = 'name';
-        
-    public function render()
+
+    public function updatingSearchUser(): void
+    {
+        $this->resetPage();
+    }
+
+    public function render(UserRepositoryInterface $users)
     {
         return view('livewire.users.show-users', [
-            'users' => User::search($this->sortField, $this->search_user)->paginate(10)
+            'users' => $users->paginate($this->search_user)
         ]);
     }
 }

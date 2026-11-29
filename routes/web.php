@@ -41,7 +41,7 @@ Route::get('/', function () {
 
 Route::middleware('auth')->group(function () {
 
-    Route::any('/userPassUpdate/{id}', [UserController::class, 'passwordUpdate'])->name('user.password');
+    Route::patch('/userPassUpdate/{id}', [UserController::class, 'passwordUpdate'])->name('user.password');
 
     Route::group(['middleware' => ['role:Super-Admin|admin|ti']], function () {
         Route::resource('/users', UserController::class);

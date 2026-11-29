@@ -2,31 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\User;
-use App\Models\UserGroup;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Contracts\Support\Renderable;
-use Illuminate\Validation\Rules;
+use App\Http\Requests\Users\StoreUserRequest;
+use App\Http\Requests\Users\UpdateUserGroupRequest;
+use App\Http\Requests\Users\UpdateUserPasswordRequest;
+use App\Http\Requests\Users\UpdateUserRequest;
+use App\Http\Requests\Users\UpdateUserRoleRequest;
+use App\Repositories\Contracts\AccessControlRepositoryInterface;
+use App\Repositories\Contracts\UserGroupRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\UserService;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+    public function __construct(
+        private UserService $users,
+        private UserRepositoryInterface $userRepository,
+        private UserGroupRepositoryInterface $groupRepository,
+        private AccessControlRepositoryInterface $accessControlRepository
+    ) {
+    }
+
     public function index()
     {
-        //$users = User::paginate('10');
-        //$permissions = Permission::all();
-
-
-
         return view('users.usuarios');
     }
 
@@ -37,9 +34,9 @@ class UserController extends Controller
      */
     public function create()
     {
-        $groups = UserGroup::all();
-        $permissions = Permission::all();
-        $roles = Role::all();
+        $groups = $this->groupRepository->allForSelection();
+        $permissions = $this->accessControlRepository->allPermissions();
+        $roles = $this->accessControlRepository->allRoles();
 
         return view('users.create', compact('groups', 'permissions', 'roles'));
     }
@@ -50,38 +47,15 @@ class UserController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function store(Request $request)
+    public function store(StoreUserRequest $request)
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'user_group_id' => ['required'],
-            'username' => ['required', 'string', 'max:255', 'unique:' . User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        $data = $request->validated();
+        $photo = $request->file('photo');
+        unset($data['photo']);
 
-        $user = User::create([
-            'username' => $request->username,
-            'name' => $request->name,
-            'lastname' => $request->lastname,
-            'email' => $request->email,
-            'user_group_id' => $request->user_group_id,
-            'password' => Hash::make($request->password),
+        $this->users->create($data, $photo);
 
-        ])->assignRole("$request->role");
-
-
-        if ($request->file('photo')) {
-            $user = User::find($user->id);
-            $path = $request->file('photo')->store("storage/user_docs/$user->id/profile_photo", ['disk' => 'my_files']);
-            $user->profile_img = $path;
-            $user->save();
-        };
-
-
-        if ($user)
         return back()->with('status', 'user-created');
-
     }
 
     /**
@@ -103,12 +77,10 @@ class UserController extends Controller
      */
     public function edit($id)
     {
-        $user = User::find($id);
-        $permissions = Permission::all();
-        $roles = Role::all();
-        $groups = UserGroup::all();
-
-
+        $user = $this->userRepository->findOrFail((int) $id);
+        $permissions = $this->accessControlRepository->allPermissions();
+        $roles = $this->accessControlRepository->allRoles();
+        $groups = $this->groupRepository->allForSelection();
 
         return view('users.edit', compact('user', 'permissions', 'roles', 'groups'));
     }
@@ -120,74 +92,52 @@ class UserController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, $id)
+    public function update(UpdateUserRequest $request, $id)
     {
+        $user = $this->userRepository->findOrFail((int) $id);
+        $data = $request->validated();
+        unset($data['profile_img'], $data['signature']);
 
-        $update = User::where(['id' => $id])->update([
-            'name' => $request->name ?? NULL,
-            'lastname' => $request->lastname ?? NULL,
-            'email' => $request->email ?? NULL,
-        ]);
+        $this->users->update(
+            $user,
+            $data,
+            $request->file('profile_img'),
+            $request->file('signature')
+        );
 
-        $user = User::find($id);
-
-        if ($request->file('profile_img')) {
-            $path = $request->file('profile_img')->store("storage/user_docs/$id/profile_photo", ['disk' => 'my_files']);
-            $user->profile_img = $path;
-        }
-
-        if ($request->file('signature')) {
-            $sign = $request->file('signature')->store("storage/user_docs/$id/signature", ['disk' => 'my_files']);
-            $user->signature = $sign;
-        }
-
-        if ($update)
-            return back()->with('status', 'user-updated');
+        return back()->with('status', 'user-updated');
     }
 
-    public function setUserRole(Request $request, $id)
+    public function setUserRole(UpdateUserRoleRequest $request, $id)
     {
-        $user = User::find($id);
-        $user->assignRole("$request->role");
+        $user = $this->userRepository->findOrFail((int) $id);
+        $this->users->assignRole($user, $request->validated('role'));
 
-        if ($user->save())
-            return back()->with('status', 'permission-updated');
-        else
-            return back()->with('error', 'Erro ao salvar');
+        return back()->with('status', 'permission-updated');
     }
 
-    public function removeUserRole(Request $request, $id)
+    public function removeUserRole(UpdateUserRoleRequest $request, $id)
     {
-        $user = User::find($id);
-        $user->removeRole("$request->role");
+        $user = $this->userRepository->findOrFail((int) $id);
+        $user->removeRole($request->validated('role'));
 
-        if ($user->save())
-            return back()->with('status', 'permission-updated');
-        else
-            return back()->with('error', 'Erro ao salvar');
+        return back()->with('status', 'permission-updated');
     }
 
-    public function setUserGroup(Request $request, $id)
+    public function setUserGroup(UpdateUserGroupRequest $request, $id)
     {
-        $user = User::find($id);
-        $user->user_group_id = $request->group;
+        $user = $this->userRepository->findOrFail((int) $id);
+        $this->users->updateGroup($user, (int) $request->validated('group'));
 
-        if ($user->save())
-            return back()->with('status', 'group-updated');
+        return back()->with('status', 'group-updated');
     }
 
-    public function passwordUpdate(Request $request, $id)
+    public function passwordUpdate(UpdateUserPasswordRequest $request, $id)
     {
-        $validated = $request->validateWithBag('updatePassword', [
-            #'current_password' => ['required', 'current_password'],
-            'password' => ['required', Password::defaults(), 'confirmed'],
-        ]);
+        $user = $this->userRepository->findOrFail((int) $id);
+        $this->users->updatePassword($user, $request->validated('password'));
 
-        $user = User::find($id);
-        $user->password = Hash::make($validated['password']);
-        $user->save();
-
-        return redirect('users');
+        return back()->with('status', 'password-updated');
     }
 
 
@@ -200,9 +150,9 @@ class UserController extends Controller
      */
     public function destroy($id)
     {
-        $user = User::find($id);
-        $user->delete();
+        $user = $this->userRepository->findOrFail((int) $id);
+        $this->users->delete($user);
 
-        return redirect('/users')->with('success', 'Usuário excluído com sucesso!');
+        return redirect()->route('users.index')->with('success', 'Usuário excluído com sucesso!');
     }
 }
