@@ -2,8 +2,9 @@
 
 namespace App\Http\Livewire\Users\Permissions;
 
+use App\Repositories\Contracts\AccessControlRepositoryInterface;
+use App\Services\UserService;
 use Livewire\Component;
-use Spatie\Permission\Models\Permission;
 
 class AssignPermission extends Component
 {
@@ -16,26 +17,34 @@ class AssignPermission extends Component
         $this->user = $user;
     }
 
-    public function save()
+    public function save(UserService $users)
     {
-        if ($this->user->givePermissionTo($this->selected_permission)) {
-            $this->dispatchBrowserEvent(
-                'notify',
-                ['type' => 'success', 'message' => 'Permissão concedida ao usuário!']
-            );
-            $this->emitUp('refreshPermissions');
-        } else {
-            $this->dispatchBrowserEvent(
-                'notify',
-                ['type' => 'error', 'message' => 'Ocorreu um erro ao adicionar a permissão.']
-            );
-        }
+        $this->authorizeManagement();
+        $this->validate([
+            'selected_permission' => ['required', 'string', 'exists:permissions,name'],
+        ]);
 
-
+        $users->assignPermission($this->user, $this->selected_permission);
+        $this->dispatchBrowserEvent(
+            'notify',
+            ['type' => 'success', 'message' => 'Permissão concedida ao usuário!']
+        );
+        $this->emitUp('refreshPermissions');
     }
 
-    public function render()
+    public function render(AccessControlRepositoryInterface $accessControl)
     {
-        return view('livewire.users.permissions.assign-permission', ['permissions' => Permission::orderBy('name', 'asc')->get()]);
+        $this->authorizeManagement();
+
+        return view('livewire.users.permissions.assign-permission', [
+            'permissions' => $accessControl->allPermissions(),
+        ]);
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && $user->hasAnyRole(['Super-Admin', 'admin', 'ti']), 403);
     }
 }

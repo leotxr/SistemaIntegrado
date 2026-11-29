@@ -30,8 +30,8 @@
                     <select id="permissions" name="permission_id" autocomplete="Permissoes"
                         wire:model='selectedPermission'
                         class="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm">
-                        <option>
-                            @foreach ($permissions as $permission)
+                        <option value="">Selecione</option>
+                        @foreach ($permissions as $permission)
                         <option value="{{ $permission->id }}">{{ $permission->name }}</option>
                         @endforeach
                     </select>
@@ -73,7 +73,7 @@
                     </x-table.heading>
                 </x-slot>
                 <x-slot name='body'>
-                    @foreach($rolePermissions->permissions as $permission)
+                    @foreach(optional($rolePermissions)->permissions ?? [] as $permission)
                     <x-table.row>
                         <x-table.cell>
                             <button type="button" wire:click='revoke({{$permission->id}})' class="font-semibold text-red-600">Revogar</button>
