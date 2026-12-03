@@ -34,7 +34,7 @@
         <x-slot name="body">
             @foreach ($selectedStatus as $exam)
                 @php
-                    $exam_status = $exam->find($exam->exam_status_id)->relExamStatus;
+                    $exam_status = collect($statuses)->firstWhere('id', $exam->exam_status_id);
                 @endphp
                 <x-table.row>
                     <x-table.cell>{{
@@ -42,13 +42,13 @@
                     <x-table.cell>{{ $exam->paciente_name ?? '?' }}</x-table.cell>
                     <x-table.cell>{{ $exam->name ?? '?' }}</x-table.cell>
                     <x-table.cell>{{ $exam->convenio ?? '?' }}</x-table.cell>
-                    <x-table.cell>{{ $exam->requester->name ?? '?' }} {{substr($exam->requester->lastname, 0, 15) ?? '?'}}</x-table.cell>
+                    <x-table.cell>{{ $exam->requester->name ?? '?' }} {{ isset($exam->requester->lastname) ? substr($exam->requester->lastname, 0, 15) : '' }}</x-table.cell>
                     <x-table.cell class="text-center">
                         <x-icon name="check-circle" class="w-6 h-6" :fill="$exam->recebido == 1 ? 'green' : 'gray'"
                                 solid></x-icon>
                     </x-table.cell>
                     <x-table.cell
-                        class="text-{{$colors[$exam_status->id]}}-800 font-bold">{{ $exam_status->name ?? '?' }}
+                        class="text-{{$colors[$exam->exam_status_id] ?? 'black'}}-800 font-bold">{{ $exam_status->name ?? '?' }}
                     </x-table.cell>
                     <x-table.cell>
 
