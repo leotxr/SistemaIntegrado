@@ -65,14 +65,14 @@ class ExamsDashboard extends Component
 
 
         if ($this->activeStatus == 1 || $this->activeStatus == 4) {
-            return view('autorizacao::livewire.dashboard.exams-dashboard', ['statuses' => $sorted->all(), 'selectedStatus' => Protocol::search($this->sortField, $this->search)->join('exams', 'exams.protocol_id', '=', 'protocols.id')
+            return view('autorizacao::livewire.dashboard.exams-dashboard', ['statuses' => $sorted->all(), 'selectedStatus' => Protocol::search($this->sortField, $this->search)->with(['requester' => fn ($query) => $query->withTrashed()])->join('exams', 'exams.protocol_id', '=', 'protocols.id')
                 ->where('exam_status_id', $this->activeStatus)
                 ->whereDate('exams.updated_at', date('Y-m-d'))
                 ->whereNull('exams.deleted_at')
                 ->orderBy($this->sortField, $this->sortDirection)
                 ->paginate(10)]);
         } else {
-            return view('autorizacao::livewire.dashboard.exams-dashboard', ['statuses' => $sorted->all(), 'selectedStatus' => Protocol::search($this->sortField, $this->search)->join('exams', 'exams.protocol_id', '=', 'protocols.id')
+            return view('autorizacao::livewire.dashboard.exams-dashboard', ['statuses' => $sorted->all(), 'selectedStatus' => Protocol::search($this->sortField, $this->search)->with(['requester' => fn ($query) => $query->withTrashed()])->join('exams', 'exams.protocol_id', '=', 'protocols.id')
                 ->where('exam_status_id', $this->activeStatus)
                 ->whereNull('exams.deleted_at')
                 ->orderBy($this->sortField, $this->sortDirection)
