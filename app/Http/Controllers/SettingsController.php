@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Repositories\Contracts\AccessControlRepositoryInterface;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
 
 class SettingsController extends Controller
 {
+    public function __construct(
+        private AccessControlRepositoryInterface $accessControlRepository
+    ) {
+    }
+
     /**
      * Handle the incoming request.
      *
@@ -16,8 +20,8 @@ class SettingsController extends Controller
      */
     public function __invoke(Request $request)
     {
-        $permissions = Permission::all();
-        $roles = Role::all();
+        $permissions = $this->accessControlRepository->allPermissions();
+        $roles = $this->accessControlRepository->allRoles();
 
         return view('settings.roles-and-permissions', compact('permissions', 'roles'));
     }

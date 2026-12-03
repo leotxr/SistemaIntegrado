@@ -2,13 +2,20 @@
 
 namespace App\Http\Livewire\Settings\UserGroups;
 
+use App\Repositories\Contracts\UserGroupRepositoryInterface;
 use Livewire\Component;
-use App\Models\UserGroup;
 
 class ShowGroups extends Component
 {
-    public function render()
+    protected $listeners = ['user-group-created' => '$refresh'];
+
+    public function render(UserGroupRepositoryInterface $groups)
     {
-        return view('livewire.settings.user-groups.show-groups', ['groups' => UserGroup::all()]);
+        $user = auth()->user();
+        abort_unless($user && $user->hasAnyRole(['Super-Admin', 'admin', 'ti']), 403);
+
+        return view('livewire.settings.user-groups.show-groups', [
+            'groups' => $groups->allWithUserCount(),
+        ]);
     }
 }

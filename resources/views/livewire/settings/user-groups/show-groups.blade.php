@@ -12,7 +12,7 @@
             @foreach($groups as $group)
             <x-table.row class="cursor-pointer hover:bg-gray-100">
                 <x-table.cell>{{$group->name}}</x-table.cell>
-                <x-table.cell>{{$group->users->count()}}</x-table.cell>
+                <x-table.cell>{{$group->users_count}}</x-table.cell>
             </x-table.row>
             @endforeach
         </x-slot>

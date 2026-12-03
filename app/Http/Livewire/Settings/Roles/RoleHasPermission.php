@@ -2,43 +2,60 @@
 
 namespace App\Http\Livewire\Settings\Roles;
 
+use App\Repositories\Contracts\AccessControlRepositoryInterface;
+use App\Services\AccessControlService;
 use Livewire\Component;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
-use Illuminate\Support\Facades\DB;
+
 class RoleHasPermission extends Component
 {
-    public $selectedRole = 1;
+    public $selectedRole;
     public $selectedPermission;
-    public Role $role;
-    public Permission $revokingPermission;
 
-    public function save()
+    public function mount(AccessControlRepositoryInterface $accessControl): void
     {
-        $this->role = Role::find($this->selectedRole);
-        $this->role->givePermissionTo([$this->selectedPermission]);
-        /*
-        $store = DB::table('role_has_permissions')->insert([
-            'permission_id' => $this->selectedPermission,
-            'role_id' => $this->selectedRole
+        $this->authorizeManagement();
+        $this->selectedRole = optional($accessControl->allRoles()->first())->id;
+    }
+
+    public function save(AccessControlService $accessControl)
+    {
+        $this->authorizeManagement();
+
+        $this->validate([
+            'selectedRole' => ['required', 'integer', 'exists:roles,id'],
+            'selectedPermission' => ['required', 'integer', 'exists:permissions,id'],
         ]);
-        */
 
+        $accessControl->assignPermission(
+            (int) $this->selectedRole,
+            (int) $this->selectedPermission
+        );
     }
 
-    public function revoke(Permission $permission)
+    public function revoke(int $permissionId, AccessControlService $accessControl)
     {
-        $this->revokingPermission = $permission;
-        $this->role = Role::find($this->selectedRole);
-        $this->role->revokePermissionTo([$this->revokingPermission]);
+        $this->authorizeManagement();
+
+        $accessControl->revokePermission((int) $this->selectedRole, $permissionId);
     }
 
-    public function render()
+    public function render(AccessControlRepositoryInterface $accessControl)
     {
+        $this->authorizeManagement();
+
         return view('livewire.settings.roles.role-has-permission', [
-            'roles' => Role::all(),
-            'permissions' => Permission::all(),
-            'rolePermissions' => Role::find($this->selectedRole)
+            'roles' => $accessControl->allRoles(),
+            'permissions' => $accessControl->allPermissions(),
+            'rolePermissions' => $this->selectedRole
+                ? $accessControl->findRoleOrFail((int) $this->selectedRole)
+                : null,
         ]);
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && $user->hasAnyRole(['Super-Admin', 'admin', 'ti']), 403);
     }
 }

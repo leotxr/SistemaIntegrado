@@ -14,7 +14,7 @@
         <div class="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
             <div>
                 @php
-                $cur = $user->find($user->id)->relUserGroup;
+                $cur = $user->relUserGroup;
                 @endphp
                 <label for="group" class="block text-sm font-medium text-gray-700">Setor</label>
                 <select id="group" name="group" autocomplete="setor"

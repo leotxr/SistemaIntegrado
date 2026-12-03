@@ -49,7 +49,7 @@
                     </x-side-link>
                     <ul x-show="open" x-transition x-data="{items:[
                             {id: 1, label: 'Cargos e Permissões', link: '{{route('settings.roles-and-permissions')}}', active: 'helpdesk.tickets.create' },
-                        {id: 2, label: 'Grupos de Usuários' , link: '{{route('settings.roles-and-permissions')}}' , active: 'helpdesk.tickets' },
+                        {id: 2, label: 'Grupos de Usuários' , link: '{{route('settings.user-groups')}}' , active: 'settings.user-groups' },
                         {id: 3, label: 'Prioridades' , link: '' , active: 'helpdesk.settings.priorities' }, ]}">
                         <template x-for="item in items" :key="item.id">
                             <li x-show="expanded">
@@ -154,7 +154,7 @@
             </x-side-link>
             <ul x-show="open" x-transition x-data="{items:[
                             {id: 1, label: 'Cargos e Permissões', link: '{{route('settings.roles-and-permissions')}}', active: 'helpdesk.tickets.create' },
-                        {id: 2, label: 'Grupos de Usuários' , link: '{{route('settings.roles-and-permissions')}}' , active: 'helpdesk.tickets' },
+                        {id: 2, label: 'Grupos de Usuários' , link: '{{route('settings.user-groups')}}' , active: 'settings.user-groups' },
                         {id: 3, label: 'Prioridades' , link: '' , active: 'helpdesk.settings.priorities' }, ]}">
                 <template x-for="item in items" :key="item.id">
                     <li x-show="expanded">

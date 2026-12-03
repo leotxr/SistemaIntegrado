@@ -6,9 +6,15 @@
         @csrf
         <div>
             <x-input-label for="group_name" :value="__('Nome do grupo')" />
-            <x-text-input id="group_name" name="group_name" type="text" wire:model.defer='group.name' class="block w-full mt-1"
+            <x-text-input id="group_name" name="group_name" type="text" wire:model.defer='name' class="block w-full mt-1"
                 autocomplete="new-group" />
-            <x-input-error :messages="$errors->get('group')" class="mt-2" />
+            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+        </div>
+        <div>
+            <x-input-label for="group_description" :value="__('Descrição')" />
+            <x-text-input id="group_description" name="group_description" type="text" wire:model.defer='description'
+                class="block w-full mt-1" />
+            <x-input-error :messages="$errors->get('description')" class="mt-2" />
         </div>
 
 

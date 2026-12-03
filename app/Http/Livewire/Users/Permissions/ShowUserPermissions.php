@@ -3,9 +3,9 @@
 namespace App\Http\Livewire\Users\Permissions;
 
 use App\Models\User;
+use App\Repositories\Contracts\AccessControlRepositoryInterface;
+use App\Services\UserService;
 use Livewire\Component;
-use Illuminate\Support\Facades\Auth;
-use Spatie\Permission\Models\Role;
 
 class ShowUserPermissions extends Component
 {
@@ -24,10 +24,12 @@ class ShowUserPermissions extends Component
         $this->user = $user;
     }
 
-    public function showDetails($role_name)
+    public function showDetails(string $roleName, AccessControlRepositoryInterface $accessControl)
     {
-        $this->showing_role = Role::findByName($role_name);
-        $this->role_permissions = $this->showing_role->permissions()->get();
+        $this->authorizeManagement();
+
+        $this->showing_role = $accessControl->findRoleByNameOrFail($roleName);
+        $this->role_permissions = $this->showing_role->permissions;
         $this->modalDetails = true;
     }
 
@@ -36,39 +38,37 @@ class ShowUserPermissions extends Component
         $this->modalPermissions = true;
     }
 
-    public function revokeRole($role_name)
+    public function revokeRole(string $roleName, UserService $users)
     {
-        if ($this->user->removeRole($role_name)) {
-            $this->dispatchBrowserEvent(
-                'notify',
-                ['type' => 'success', 'message' => 'Cargo removido com sucesso!']
-            );
-        } else {
-            $this->dispatchBrowserEvent(
-                'notify',
-                ['type' => 'error', 'message' => 'Ocorreu um erro ao remover.']
-            );
-        }
+        $this->authorizeManagement();
+        $users->removeRole($this->user, $roleName);
+        $this->dispatchBrowserEvent(
+            'notify',
+            ['type' => 'success', 'message' => 'Cargo removido com sucesso!']
+        );
     }
 
-    public function revokePermission($permission_name)
+    public function revokePermission(string $permissionName, UserService $users)
     {
-        if ($this->user->revokePermissionTo($permission_name)) {
-            $this->dispatchBrowserEvent(
-                'notify',
-                ['type' => 'success', 'message' => 'Permissão removida com sucesso!']
-            );
-        } else {
-            $this->dispatchBrowserEvent(
-                'notify',
-                ['type' => 'error', 'message' => 'Ocorreu um erro ao remover.']
-            );
-        }
-
+        $this->authorizeManagement();
+        $users->revokePermission($this->user, $permissionName);
+        $this->dispatchBrowserEvent(
+            'notify',
+            ['type' => 'success', 'message' => 'Permissão removida com sucesso!']
+        );
     }
 
     public function render()
     {
+        $this->authorizeManagement();
+
         return view('livewire.users.permissions.show-user-permissions');
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && $user->hasAnyRole(['Super-Admin', 'admin', 'ti']), 403);
     }
 }

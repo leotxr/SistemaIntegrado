@@ -1,5 +1,5 @@
 <div class="justify-center max-w-3xl mx-12">
-    <form method="POST" action="{{ route('users.store') }}">
+    <form method="POST" action="{{ route('users.store') }}" enctype="multipart/form-data">
         @csrf
         <div class="p-4 m-4 space-y-12 bg-white rounded-lg shadow-md dark:bg-gray-800">
             <div class="pb-12 border-b border-gray-900/10">
