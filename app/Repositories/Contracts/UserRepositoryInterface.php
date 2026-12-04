@@ -16,4 +16,12 @@ interface UserRepositoryInterface
     public function update(User $user, array $data): User;
 
     public function delete(User $user): void;
+
+    public function assignRole(User $user, string $role): ?array;
+
+    public function removeRole(User $user, string $role): ?array;
+
+    public function assignPermission(User $user, string $permission): ?array;
+
+    public function revokePermission(User $user, string $permission): ?array;
 }

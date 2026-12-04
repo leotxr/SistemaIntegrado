@@ -46,4 +46,40 @@ class UserRepository implements UserRepositoryInterface
     {
         $user->delete();
     }
+
+    public function assignRole(User $user, string $role): ?array
+    {
+        return $this->changeAccess($user, 'roles', true, fn () => $user->assignRole($role));
+    }
+
+    public function removeRole(User $user, string $role): ?array
+    {
+        return $this->changeAccess($user, 'roles', false, fn () => $user->removeRole($role));
+    }
+
+    public function assignPermission(User $user, string $permission): ?array
+    {
+        return $this->changeAccess($user, 'permissions', true, fn () => $user->givePermissionTo($permission));
+    }
+
+    public function revokePermission(User $user, string $permission): ?array
+    {
+        return $this->changeAccess($user, 'permissions', false, fn () => $user->revokePermissionTo($permission));
+    }
+
+    private function changeAccess(User $user, string $relation, bool $assign, callable $operation): ?array
+    {
+        User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+        $before = $user->{$relation}()->get()->keyBy('id');
+
+        try {
+            $operation();
+            $after = $user->{$relation}()->get()->keyBy('id');
+            $changed = $assign ? $after->diffKeys($before)->first() : $before->diffKeys($after)->first();
+
+            return $changed ? $changed->only(['id', 'name', 'guard_name']) : null;
+        } finally {
+            $user->unsetRelation($relation);
+        }
+    }
 }

@@ -30,6 +30,11 @@ class AccessControlRepository implements AccessControlRepositoryInterface
         return Role::with('permissions:id,name')->findOrFail($id);
     }
 
+    public function findRoleForUpdateOrFail(int $id): Role
+    {
+        return Role::query()->lockForUpdate()->findOrFail($id);
+    }
+
     public function findRoleByNameOrFail(string $name): Role
     {
         return Role::query()
@@ -52,6 +57,11 @@ class AccessControlRepository implements AccessControlRepositoryInterface
     public function createPermission(array $data): Permission
     {
         return Permission::create($data);
+    }
+
+    public function roleHasPermission(Role $role, Permission $permission): bool
+    {
+        return $role->permissions()->whereKey($permission->getKey())->exists();
     }
 
     public function assignPermission(Role $role, Permission $permission): void
