@@ -14,6 +14,24 @@ Server:         Apache HTTP Server
 PHP:            8.0+
 ```
 
+### 1.1.1 Tratamento de exceções
+
+- Services sinalizam falhas por exceções e não retornam sucesso após uma falha. Criar
+  exceções específicas para situações de negócio que precisem de tratamento próprio.
+- Usar `try/catch` apenas quando houver uma ação útil: recuperação, limpeza, tradução
+  preservando a causa, ou resposta específica. `DB::transaction()` já reverte o banco
+  quando uma exceção escapa; não é necessário capturá-la apenas para fazer rollback.
+- Controllers e componentes Livewire tratam exceções específicas quando precisam
+  adaptar a resposta. Validação e autorização seguem o tratamento normal do Laravel.
+- Exceções inesperadas devem chegar ao handler central, que registra a falha e fornece
+  uma resposta apropriada. Não duplicar o registro nem expor mensagens técnicas ao
+  usuário; em produção, manter `APP_DEBUG=false`.
+- Capturar `Throwable` apenas em fronteiras justificadas, por exemplo para limpar
+  arquivos após falha, e propagar a falha original. Se a limpeza falhar, reportá-la
+  separadamente. Não registrar senhas, tokens ou dados pessoais desnecessários.
+- Logs técnicos de erros e logs de auditoria são distintos. Tentativas negadas e falhas
+  não são automaticamente cobertas pela auditoria de operações bem-sucedidas.
+
 ### 1.2 Módulos Principais
 
 | Módulo | Propósito | Status | Controllers | Livewire | Entities |

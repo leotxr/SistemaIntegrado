@@ -119,7 +119,7 @@ class UserController extends Controller
     public function removeUserRole(UpdateUserRoleRequest $request, $id)
     {
         $user = $this->userRepository->findOrFail((int) $id);
-        $user->removeRole($request->validated('role'));
+        $this->users->removeRole($user, $request->validated('role'));
 
         return back()->with('status', 'permission-updated');
     }
