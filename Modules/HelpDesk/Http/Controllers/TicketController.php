@@ -5,11 +5,11 @@ namespace Modules\HelpDesk\Http\Controllers;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
 use Modules\HelpDesk\Entities\Ticket;
-use Modules\HelpDesk\Entities\TicketFile;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\TicketsExport;
+use Modules\HelpDesk\Http\Requests\StoreTicketRequest;
+use Modules\HelpDesk\Services\TicketService;
 
 class TicketController extends Controller
 {
@@ -19,10 +19,6 @@ class TicketController extends Controller
      * @return Renderable
      */
 
-    public function __construct()
-    {
-        
-    }
     public function index()
     {
 
@@ -58,37 +54,19 @@ class TicketController extends Controller
      * @param Request $request
      * @return Renderable
      */
-    public function store(Request $request)
+    public function store(StoreTicketRequest $request, TicketService $ticketService)
     {
+        $data = $request->validated();
 
+        $ticketService->createForRequester([
+            'title' => $data['ticket_title'],
+            'description' => $data['ticket_description'],
+            'category_id' => $data['category_id'],
+            'sub_category_id' => $data['subcategory_id'],
+        ], $request->user(), $data['ticket_files'] ?? []);
 
-        $ticket = Ticket::create([
-            'title' => $request->ticket_title,
-            'description' => $request->ticket_description ?? NULL,
-            'requester_id' => Auth::user()->id,
-            'ticket_open' => date('Y-m-d H:i:s'),
-            'status_id' => 1,
-            'category_id' => $request->category_id,
-            'sub_category_id' => $request->subcategory_id
-        ]);
-
-
-        if ($request->hasFile('ticket_files')) {
-            foreach ($request->file('ticket_files') as $photofile) {
-
-                $path = $photofile->store("storage/helpdesk/$ticket->id", ['disk' => 'my_files']);
-                TicketFile::create([
-                    'url' => $path,
-                    'ticket_id' => $ticket->id,
-                    'user_id' => Auth::user()->id
-                ]);
-            }
-        }
-
-        if ($ticket)
-            return redirect('/helpdesk/chamados')->with('success', 'Solicitação salva com sucesso!');
-        else
-            return redirect('/helpdesk/chamados')->withErrors(['msg' => 'Ocorreu um erro ao salvar a solicitação.']);
+        return to_route('helpdesk.guest.index')
+            ->with('success', 'Solicitação salva com sucesso!');
     }
 
     /**

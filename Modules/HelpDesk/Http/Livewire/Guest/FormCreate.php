@@ -2,27 +2,17 @@
 
 namespace Modules\HelpDesk\Http\Livewire\Guest;
 
-use DateTime;
 use Livewire\Component;
-use Modules\HelpDesk\Http\Livewire\Dashboard\TicketTabs;
-use Modules\HelpDesk\Entities\TicketCategory;
-use Modules\HelpDesk\Entities\TicketSubCategory;
 use Modules\HelpDesk\Entities\Ticket;
-use Modules\HelpDesk\Entities\TicketFile;
-use Modules\HelpDesk\Entities\TicketPause;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\WithFileUploads;
-use App\Events\TicketCreated;
-use Modules\HelpDesk\Notifications\NotifyTicketCreated;
-use App\Models\User;
-use Illuminate\Support\Facades\Notification;
-use Modules\HelpDesk\Entities\TicketMessage;
-use Modules\HelpDesk\Traits\TicketActions;
+use Modules\HelpDesk\Repositories\Contracts\TicketRepositoryInterface;
+use Modules\HelpDesk\Services\TicketService;
 
 class FormCreate extends Component
 {
     use WithFileUploads;
-    use TicketActions;
 
     public $ticket_files = [];
     public $hidden = false;
@@ -31,13 +21,22 @@ class FormCreate extends Component
     public Ticket $saving;
     public $message = '';
 
-    protected $rules = [
-        'saving.category_id' => 'required',
-        'saving.sub_category_id' => 'required',
-        'saving.title' => 'required | max:191',
-        'saving.description' => 'required',
-        'ticket_files.*' => 'max:4096'
-    ];
+    protected function rules(): array
+    {
+        return [
+            'saving.category_id' => ['required', 'integer', 'exists:ticket_categories,id'],
+            'saving.sub_category_id' => [
+                'required',
+                'integer',
+                Rule::exists('ticket_sub_categories', 'id')
+                    ->where('ticket_category_id', $this->saving->category_id),
+            ],
+            'saving.title' => ['required', 'string', 'max:191'],
+            'saving.description' => ['required', 'string'],
+            'ticket_files' => ['nullable', 'array'],
+            'ticket_files.*' => ['file', 'max:4096'],
+        ];
+    }
 
 
     public function mount()
@@ -45,56 +44,30 @@ class FormCreate extends Component
         $this->saving = new Ticket();
     }
 
-    public function checkTime(Ticket $ticket, $time)
-    {
-
-        if ($this->outOfService($ticket, $time)) {
-            $ticket->status_id = 3;
-            $ticket->save();
-            $message = "Chamado aberto fora do horário de atendimento.";
-            $generated_message = $this->saveMessage($ticket, $message);
-            $this->createPause($ticket, $generated_message);
-        } else {
-            $ticket->status_id = 1;
-            $ticket->save();
-        }
-    }
-
-    public function save()
+    public function save(TicketService $ticketService)
     {
         $this->validate();
-        $users = User::where('user_group_id', 9)->get();
+        $ticketService->createForRequester([
+            'title' => $this->saving->title,
+            'description' => $this->saving->description,
+            'category_id' => $this->saving->category_id,
+            'sub_category_id' => $this->saving->sub_category_id,
+        ], Auth::user(), $this->ticket_files);
 
-        $this->saving->requester_id = Auth::user()->id;
-        $this->saving->ticket_open = date('Y-m-d H:i:s');
-        $this->checkTime($this->saving, date('Y-m-d H:i:s'));
-
-        $this->saveMessage($this->saving, $this->saving->description);
-
-
-        $this->uploadFile($this->saving->id, $this->ticket_files);
-
-        try
-        {
-            $this->saving->save();
-            TicketCreated::dispatch(Auth::user(), $this->saving);
-            Notification::send($users, new NotifyTicketCreated(Auth::user(), $this->saving));
-
-            return redirect()->to('/helpdesk/chamados')->with('message', 'Chamado criado com sucesso!');
-        }catch (\Exception $exception)
-        {
-            return redirect()->to('/helpdesk/chamados')->with('message', $exception->getMessage());
-        }
-
-
+        return to_route('helpdesk.guest.index')
+            ->with('message', 'Chamado criado com sucesso!');
     }
 
-    public function render()
+    public function render(TicketRepositoryInterface $ticketRepository)
     {
         if (!empty($this->saving->category_id)) {
-            $this->subcategories = TicketSubCategory::where('ticket_category_id', $this->saving->category_id)->get();
+            $this->subcategories = $ticketRepository->getSubCategories(
+                (int) $this->saving->category_id
+            );
         }
 
-        return view('helpdesk::livewire.guest.form-create', ['categories' => TicketCategory::all()]);
+        return view('helpdesk::livewire.guest.form-create', [
+            'categories' => $ticketRepository->getCategories(),
+        ]);
     }
 }
