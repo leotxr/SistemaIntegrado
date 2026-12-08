@@ -41,6 +41,23 @@ class TicketRepository implements TicketRepositoryInterface
         return TicketPause::create($data);
     }
 
+    public function getFilePaths(Ticket $ticket): array
+    {
+        return $ticket->TicketFiles()
+            ->pluck('url')
+            ->all();
+    }
+
+    public function deleteFiles(Ticket $ticket): int
+    {
+        return $ticket->TicketFiles()->delete();
+    }
+
+    public function deleteTicket(Ticket $ticket): bool
+    {
+        return (bool) $ticket->delete();
+    }
+
     public function getCategories(): Collection
     {
         return TicketCategory::select('id', 'name')->get();

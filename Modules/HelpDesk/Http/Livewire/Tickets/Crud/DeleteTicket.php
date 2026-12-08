@@ -2,9 +2,10 @@
 
 namespace Modules\HelpDesk\Http\Livewire\Tickets\Crud;
 
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Modules\HelpDesk\Entities\Ticket;
-use App\Events\TicketDeleted;
+use Modules\HelpDesk\Services\DeleteTicketService;
 
 class DeleteTicket extends Component
 {
@@ -24,14 +25,11 @@ class DeleteTicket extends Component
         $this->deleting = $ticket;
     }
 
-    public function delete()
+    public function delete(DeleteTicketService $deleteTicketService)
     {
-        $delete = Ticket::where('id', $this->deleting->id)->delete();
-        if ($delete) {
-            return redirect()->route('helpdesk.index');
-        }
+        $deleteTicketService->delete($this->deleting, Auth::user());
 
-        TicketDeleted::dispatch();
+        return redirect()->route('helpdesk.index');
     }
 
     public function render()

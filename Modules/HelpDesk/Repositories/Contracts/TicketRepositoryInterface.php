@@ -21,6 +21,12 @@ interface TicketRepositoryInterface
 
     public function createPause(array $data): TicketPause;
 
+    public function getFilePaths(Ticket $ticket): array;
+
+    public function deleteFiles(Ticket $ticket): int;
+
+    public function deleteTicket(Ticket $ticket): bool;
+
     public function getCategories(): Collection;
 
     public function getSubCategories(int $categoryId): Collection;
