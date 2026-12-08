@@ -4,9 +4,9 @@ namespace Modules\HelpDesk\Services;
 
 use App\Events\TicketCreated;
 use App\Models\User;
+use App\Services\AuditLogService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Modules\HelpDesk\Entities\Ticket;
@@ -21,7 +21,8 @@ class TicketService
     private const PAUSED_STATUS_ID = 3;
 
     public function __construct(
-        private TicketRepositoryInterface $ticketRepository
+        private TicketRepositoryInterface $ticketRepository,
+        private AuditLogService $auditLog
     ) {
     }
 
@@ -136,16 +137,27 @@ class TicketService
                     ]);
                 }
 
+                $this->auditLog->recordCoreLog(
+                    'helpdesk_tickets',
+                    'created',
+                    Ticket::class,
+                    (string) $ticket->id,
+                    null,
+                    [
+                        'title' => $ticket->title,
+                        'requester_id' => $ticket->requester_id,
+                        'status_id' => $ticket->status_id,
+                        'category_id' => $ticket->category_id,
+                        'sub_category_id' => $ticket->sub_category_id,
+                        'ticket_open' => (string) $ticket->ticket_open,
+                    ],
+                    (int) $actor->id
+                );
+
                 return $ticket;
             });
         } catch (Throwable $exception) {
-            Log::warning('helpdesk.ticket.creation_failed', [
-                'actor_id' => $actor->id,
-                'action' => 'create',
-                'entity' => 'ticket',
-                'result' => 'failure',
-                'exception' => get_class($exception),
-            ]);
+            $this->recordCreationFailure($actor, $data, $exception);
 
             if ($storedPaths) {
                 $deleted = Storage::disk('my_files')->delete($storedPaths);
@@ -162,14 +174,6 @@ class TicketService
             throw $exception;
         }
 
-        Log::info('helpdesk.ticket.created', [
-            'actor_id' => $actor->id,
-            'action' => 'create',
-            'entity' => 'ticket',
-            'entity_id' => $ticket->id,
-            'result' => 'success',
-        ]);
-
         TicketCreated::dispatch($actor, $ticket);
         Notification::send(
             $this->ticketRepository->getSupportUsers(),
@@ -177,6 +181,31 @@ class TicketService
         );
 
         return $ticket;
+    }
+
+    private function recordCreationFailure(
+        User $actor,
+        array $data,
+        Throwable $exception
+    ): void {
+        try {
+            $this->auditLog->recordCoreLog(
+                'helpdesk_tickets',
+                'creation_failed',
+                Ticket::class,
+                'pending',
+                null,
+                [
+                    'requester_id' => $data['requester_id'] ?? $actor->id,
+                    'category_id' => $data['category_id'] ?? null,
+                    'sub_category_id' => $data['sub_category_id'] ?? null,
+                    'exception_type' => get_class($exception),
+                ],
+                (int) $actor->id
+            );
+        } catch (Throwable $auditException) {
+            report($auditException);
+        }
     }
 
     private function isOutsideServiceHours(Carbon $dateTime): bool

@@ -15,14 +15,15 @@ class AuditLogService
         string $subjectType,
         string $subjectId,
         ?array $oldValues = null,
-        ?array $newValues = null
+        ?array $newValues = null,
+        ?int $actorId = null
     ): void {
         $this->logs->insertCoreAuditLog([
             'category' => $category,
             'action' => $action,
             'subject_type' => $subjectType,
             'subject_id' => $subjectId,
-            'actor_id' => Auth::id(),
+            'actor_id' => $actorId ?? Auth::id(),
             'old_values' => $oldValues === null ? null : json_encode($oldValues, JSON_THROW_ON_ERROR),
             'new_values' => $newValues === null ? null : json_encode($newValues, JSON_THROW_ON_ERROR),
             'occurred_at' => now('UTC')->format('Y-m-d H:i:s'),

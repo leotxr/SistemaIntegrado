@@ -59,6 +59,7 @@ class LogNotificationBroadcastFailure
                     'display_name' => $payload['displayName'] ?? null,
                     'attempts' => $event->job->attempts(),
                     'broadcast_driver' => $broadcastDriver,
+                    'ticket_id' => $channelContext['ticket_id'] ?? null,
                 ], JSON_THROW_ON_ERROR),
                 'failed_at' => now(),
             ]);

@@ -2,6 +2,7 @@
 
 use App\Events\TicketCreated;
 use App\Models\User;
+use App\Services\AuditLogService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
@@ -37,6 +38,14 @@ function helpDeskTicket(int $id = 42): Ticket
     return $ticket;
 }
 
+function helpDeskAuditLog()
+{
+    $auditLog = Mockery::mock(AuditLogService::class);
+    $auditLog->shouldReceive('recordCoreLog')->zeroOrMoreTimes();
+
+    return $auditLog;
+}
+
 it('creates a requester ticket during service hours', function () {
     Carbon::setTestNow(Carbon::create(2026, 12, 7, 10, 0, 0));
     Event::fake();
@@ -66,7 +75,18 @@ it('creates a requester ticket during service hours', function () {
         ->once()
         ->andReturn(collect([$support]));
 
-    $created = (new TicketService($repository))->createForRequester([
+    $auditLog = Mockery::mock(AuditLogService::class);
+    $auditLog->shouldReceive('recordCoreLog')
+        ->once()
+        ->withArgs(fn (...$arguments) => $arguments[0] === 'helpdesk_tickets'
+            && $arguments[1] === 'created'
+            && $arguments[3] === '42'
+            && $arguments[6] === 10);
+
+    $created = (new TicketService(
+        $repository,
+        $auditLog
+    ))->createForRequester([
         'title' => 'Impressora',
         'description' => 'Impressora parada',
         'category_id' => 2,
@@ -117,7 +137,7 @@ it('creates a paused requester ticket outside service hours', function () {
         ->once()
         ->andReturn(collect());
 
-    (new TicketService($repository))->createForRequester([
+    (new TicketService($repository, helpDeskAuditLog()))->createForRequester([
         'title' => 'Impressora',
         'description' => 'Impressora parada',
         'category_id' => 2,
@@ -147,7 +167,7 @@ it('keeps staff-created tickets open outside service hours', function () {
         ->once()
         ->andReturn(collect());
 
-    (new TicketService($repository))->createByStaff([
+    (new TicketService($repository, helpDeskAuditLog()))->createByStaff([
         'title' => 'Impressora',
         'description' => null,
         'requester_id' => 10,
@@ -173,7 +193,17 @@ it('removes uploaded files when ticket persistence fails', function () {
         ->once()
         ->andThrow(new RuntimeException('Database failure'));
 
-    expect(fn () => (new TicketService($repository))->createByStaff([
+    $auditLog = Mockery::mock(AuditLogService::class);
+    $auditLog->shouldReceive('recordCoreLog')
+        ->once()
+        ->withArgs(fn (...$arguments) => $arguments[1] === 'creation_failed'
+            && $arguments[5]['exception_type'] === RuntimeException::class
+            && $arguments[6] === 7);
+
+    expect(fn () => (new TicketService(
+        $repository,
+        $auditLog
+    ))->createByStaff([
         'title' => 'Impressora',
         'description' => null,
         'requester_id' => 10,
