@@ -3,7 +3,8 @@
 namespace Modules\HelpDesk\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
+use Modules\HelpDesk\Repositories\Contracts\TicketRepositoryInterface;
+use Modules\HelpDesk\Repositories\TicketRepository;
 
 class HelpDeskServiceProvider extends ServiceProvider
 {
@@ -38,6 +39,7 @@ class HelpDeskServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(TicketRepositoryInterface::class, TicketRepository::class);
     }
 
     /**

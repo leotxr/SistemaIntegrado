@@ -15,6 +15,7 @@ class TrackNotificationChannel
     public function handle(NotificationSending $event): void
     {
         $notifiable = $event->notifiable;
+        $notificationTicket = $event->notification->ticket ?? null;
 
         $this->failureContext->set([
             'channel' => $event->channel,
@@ -24,6 +25,9 @@ class TrackNotificationChannel
                 : get_class($notifiable),
             'notifiable_id' => $notifiable instanceof Model && $notifiable->getKey() !== null
                 ? (string) $notifiable->getKey()
+                : null,
+            'ticket_id' => $notificationTicket instanceof Model
+                ? (string) $notificationTicket->getKey()
                 : null,
         ]);
     }
