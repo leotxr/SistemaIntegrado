@@ -13,7 +13,7 @@ use Modules\HelpDesk\Entities\TicketMessage;
 use Modules\HelpDesk\Entities\TicketPause;
 use Modules\HelpDesk\Notifications\NotifyTicketCreated;
 use Modules\HelpDesk\Repositories\Contracts\TicketRepositoryInterface;
-use Modules\HelpDesk\Services\TicketService;
+use Modules\HelpDesk\Services\CreateTicketService;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -83,7 +83,7 @@ it('creates a requester ticket during service hours', function () {
             && $arguments[3] === '42'
             && $arguments[6] === 10);
 
-    $created = (new TicketService(
+    $created = (new CreateTicketService(
         $repository,
         $auditLog
     ))->createForRequester([
@@ -137,7 +137,7 @@ it('creates a paused requester ticket outside service hours', function () {
         ->once()
         ->andReturn(collect());
 
-    (new TicketService($repository, helpDeskAuditLog()))->createForRequester([
+    (new CreateTicketService($repository, helpDeskAuditLog()))->createForRequester([
         'title' => 'Impressora',
         'description' => 'Impressora parada',
         'category_id' => 2,
@@ -167,7 +167,7 @@ it('keeps staff-created tickets open outside service hours', function () {
         ->once()
         ->andReturn(collect());
 
-    (new TicketService($repository, helpDeskAuditLog()))->createByStaff([
+    (new CreateTicketService($repository, helpDeskAuditLog()))->createByStaff([
         'title' => 'Impressora',
         'description' => null,
         'requester_id' => 10,
@@ -200,7 +200,7 @@ it('removes uploaded files when ticket persistence fails', function () {
             && $arguments[5]['exception_type'] === RuntimeException::class
             && $arguments[6] === 7);
 
-    expect(fn () => (new TicketService(
+    expect(fn () => (new CreateTicketService(
         $repository,
         $auditLog
     ))->createByStaff([

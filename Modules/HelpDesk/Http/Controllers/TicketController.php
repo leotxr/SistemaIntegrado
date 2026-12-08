@@ -9,7 +9,7 @@ use Modules\HelpDesk\Entities\Ticket;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\TicketsExport;
 use Modules\HelpDesk\Http\Requests\StoreTicketRequest;
-use Modules\HelpDesk\Services\TicketService;
+use Modules\HelpDesk\Services\CreateTicketService;
 
 class TicketController extends Controller
 {
@@ -54,7 +54,7 @@ class TicketController extends Controller
      * @param Request $request
      * @return Renderable
      */
-    public function store(StoreTicketRequest $request, TicketService $ticketService)
+    public function store(StoreTicketRequest $request, CreateTicketService $ticketService)
     {
         $data = $request->validated();
 

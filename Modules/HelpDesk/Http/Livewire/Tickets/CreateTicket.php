@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\WithFileUploads;
 use Modules\HelpDesk\Repositories\Contracts\TicketRepositoryInterface;
-use Modules\HelpDesk\Services\TicketService;
+use Modules\HelpDesk\Services\CreateTicketService;
 
 class CreateTicket extends Component
 {
@@ -43,7 +43,7 @@ class CreateTicket extends Component
         $this->saving = new Ticket();
     }
 
-    public function save(TicketService $ticketService)
+    public function save(CreateTicketService $ticketService)
     {
         $this->validate();
         $ticketService->createByStaff([

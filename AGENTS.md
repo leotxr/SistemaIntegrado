@@ -281,6 +281,28 @@ public function store(Request $request)
 - ❌ Conhecimento de Request/Response
 - ❌ Conhecimento de Livewire/Views
 
+**Organização dos métodos de orquestração:**
+
+- ✅ O método público do caso de uso deve narrar o fluxo em alto nível: preparar, persistir,
+  finalizar e notificar.
+- ✅ Extrair operações coesas para métodos privados quando representarem um conceito de
+  negócio ou infraestrutura próprio, como anexos, auditoria, pausa inicial, mensagens,
+  limpeza de arquivos ou notificações.
+- ✅ Preferir métodos pequenos, com uma responsabilidade e nomes que expliquem a intenção.
+- ✅ Manter o conjunto do caso de uso na mesma classe enquanto os métodos não forem
+  reutilizados fora dela.
+- ✅ Nomear o Service pelo caso de uso quando ele tiver regras e transações próprias
+  (`CreateTicketService`, `UpdateTicketService`, `DeleteTicketService`), em vez de
+  concentrar fluxos distintos em um `TicketService` genérico.
+- ❌ Não extrair métodos apenas por causa de cada `if`, nem criar novos Services para
+  trechos usados somente uma vez.
+- ❌ Não dividir detalhes relacionados em tantos métodos ou classes que o fluxo deixe de
+  ser compreensível.
+
+> Regra: extrair por significado e responsabilidade, não apenas por quantidade de linhas
+> ou de condicionais. O método principal deve orquestrar; os métodos privados devem executar
+> uma etapa bem definida.
+
 **Padrão Esperado:**
 
 ```php
